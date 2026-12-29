@@ -21,13 +21,12 @@ test:
 
 # Отформатировать код
 fmt:
-    cargo fmt --all
+    cargo +nightly fmt --all
 
 # Проверить форматирование и запустить Clippy
 lint:
-    cargo fmt --all --check
+    cargo +nightly fmt --all --check
     cargo clippy --all-targets -- -D warnings
-
 # Выполнить все проверки перед коммитом
 verify: check test lint
 
