@@ -1,13 +1,7 @@
-use std::io;
-
 use crossterm::event::KeyEventKind::Press;
-use crossterm::event::{Event, KeyCode, KeyModifiers, read};
+use crossterm::event::{Event, KeyCode, KeyModifiers};
 
 use crate::app::Message;
-
-pub(crate) fn read_event() -> io::Result<Event> {
-    read()
-}
 
 pub(crate) fn handle_event(event: Event) -> Option<Message> {
     let Event::Key(key) = event else {

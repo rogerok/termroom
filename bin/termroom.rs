@@ -1,9 +1,8 @@
 use std::io;
 
 use termroom::run;
-
-fn main() -> io::Result<()> {
-    run()?;
-
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> io::Result<()> {
+    run().await?;
     Ok(())
 }

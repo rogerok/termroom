@@ -1,11 +1,12 @@
 use std::cmp::min;
 
-use crate::slide::SLIDE_COUNT;
+use crate::slide::{SLIDE_COUNT, SLIDES, Slide};
 
 #[derive(Debug, Default)]
 pub(crate) struct App {
     should_quit: bool,
     current_slide: usize,
+    teletype: TeletypeState,
 }
 
 impl App {
@@ -15,6 +16,10 @@ impl App {
 
     fn previous_slide(&mut self) {
         self.current_slide = self.current_slide.saturating_sub(1);
+    }
+
+    pub(crate) fn teletype(&self) -> &TeletypeState {
+        &self.teletype
     }
 
     fn quit(&mut self) {
@@ -30,9 +35,43 @@ impl App {
     }
 }
 
+#[derive(Debug)]
+pub(crate) struct TeletypeState {
+    visible_bytes: usize,
+    pub title: &'static str,
+}
+
+impl Default for TeletypeState {
+    fn default() -> Self {
+        TeletypeState {
+            visible_bytes: 0,
+            title: "Телетайп",
+        }
+    }
+}
+
+impl TeletypeState {
+    fn tick(&mut self) {
+        let remaining = &self.title[self.visible_bytes..];
+
+        if let Some(ch) = remaining.chars().next() {
+            self.visible_bytes += ch.len_utf8();
+        }
+    }
+
+    pub fn is_finished(&self) -> bool {
+        self.visible_bytes == self.title.len()
+    }
+
+    pub fn visible_text(&self) -> &str {
+        &self.title[..self.visible_bytes]
+    }
+}
+
 pub(crate) enum Message {
     NextSlide,
     PrevSlide,
+    Tick,
     Quit,
 }
 
@@ -41,6 +80,11 @@ pub(crate) fn update(app: &mut App, msg: Message) {
         Message::NextSlide => app.next_slide(),
         Message::PrevSlide => app.previous_slide(),
         Message::Quit => app.quit(),
+        Message::Tick => {
+            if matches!(SLIDES[app.current_slide()], Slide::Teletype) {
+                app.teletype.tick()
+            }
+        }
     }
 }
 
@@ -61,7 +105,7 @@ mod test {
     fn next_slide_stays_on_last() {
         let mut app = App {
             current_slide: SLIDE_COUNT - 1,
-            should_quit: false,
+            ..Default::default()
         };
 
         app.next_slide();
@@ -73,7 +117,7 @@ mod test {
     fn prev_slide_decrements_index() {
         let mut app = App {
             current_slide: 1,
-            should_quit: false,
+            ..Default::default()
         };
 
         app.previous_slide();
@@ -83,10 +127,7 @@ mod test {
 
     #[test]
     fn previous_slide_stays_on_first() {
-        let mut app = App {
-            current_slide: 0,
-            should_quit: false,
-        };
+        let mut app = App::default();
 
         app.previous_slide();
 
