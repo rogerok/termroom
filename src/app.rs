@@ -33,12 +33,26 @@ impl App {
     pub(crate) fn should_quit(&self) -> bool {
         self.should_quit
     }
+
+    pub(crate) fn animation_active(&self) -> bool {
+        self.is_teletype_slide() && !self.teletype.is_finished()
+    }
+
+    fn is_teletype_slide(&self) -> bool {
+        matches!(SLIDES[self.current_slide()], Slide::Teletype)
+    }
+
+    fn with_visible_teletype(&mut self, action: fn(&mut TeletypeState)) {
+        if self.is_teletype_slide() {
+            action(&mut self.teletype);
+        }
+    }
 }
 
 #[derive(Debug)]
 pub(crate) struct TeletypeState {
     visible_bytes: usize,
-    pub title: &'static str,
+    title: &'static str,
 }
 
 impl Default for TeletypeState {
@@ -66,6 +80,10 @@ impl TeletypeState {
     pub fn visible_text(&self) -> &str {
         &self.title[..self.visible_bytes]
     }
+
+    fn reset(&mut self) {
+        self.visible_bytes = 0;
+    }
 }
 
 pub(crate) enum Message {
@@ -73,6 +91,7 @@ pub(crate) enum Message {
     PrevSlide,
     Tick,
     Quit,
+    RestartAnimation,
 }
 
 pub(crate) fn update(app: &mut App, msg: Message) {
@@ -80,11 +99,8 @@ pub(crate) fn update(app: &mut App, msg: Message) {
         Message::NextSlide => app.next_slide(),
         Message::PrevSlide => app.previous_slide(),
         Message::Quit => app.quit(),
-        Message::Tick => {
-            if matches!(SLIDES[app.current_slide()], Slide::Teletype) {
-                app.teletype.tick()
-            }
-        }
+        Message::RestartAnimation => app.with_visible_teletype(TeletypeState::reset),
+        Message::Tick => app.with_visible_teletype(TeletypeState::tick),
     }
 }
 

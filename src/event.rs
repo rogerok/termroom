@@ -12,13 +12,16 @@ pub(crate) fn handle_event(event: Event) -> Option<Message> {
         return None;
     }
 
-    match key.code {
-        KeyCode::Char('q') if key.modifiers.is_empty() => Some(Message::Quit),
-        KeyCode::Char('c') if key.modifiers == KeyModifiers::CONTROL => Some(Message::Quit),
-        KeyCode::Right => Some(Message::NextSlide),
-        KeyCode::Left => Some(Message::PrevSlide),
-        _ => None,
-    }
+    let msg = match key.code {
+        KeyCode::Char('q') if key.modifiers.is_empty() => Message::Quit,
+        KeyCode::Char('c') if key.modifiers == KeyModifiers::CONTROL => Message::Quit,
+        KeyCode::Char('r') if key.modifiers == KeyModifiers::CONTROL => Message::RestartAnimation,
+        KeyCode::Right => Message::NextSlide,
+        KeyCode::Left => Message::PrevSlide,
+        _ => return None,
+    };
+
+    Some(msg)
 }
 
 #[cfg(test)]
