@@ -52,21 +52,21 @@ impl App {
 #[derive(Debug)]
 pub(crate) struct TeletypeState {
     visible_bytes: usize,
-    title: &'static str,
+    text: &'static str,
 }
 
 impl Default for TeletypeState {
     fn default() -> Self {
         TeletypeState {
             visible_bytes: 0,
-            title: "Телетайп",
+            text: "Телетайп\n\nНет экрана. Только бумага.\nКаждый символ остаётся навсегда.",
         }
     }
 }
 
 impl TeletypeState {
     fn tick(&mut self) {
-        let remaining = &self.title[self.visible_bytes..];
+        let remaining = &self.text[self.visible_bytes..];
 
         if let Some(ch) = remaining.chars().next() {
             self.visible_bytes += ch.len_utf8();
@@ -74,11 +74,11 @@ impl TeletypeState {
     }
 
     pub fn is_finished(&self) -> bool {
-        self.visible_bytes == self.title.len()
+        self.visible_bytes == self.text.len()
     }
 
     pub fn visible_text(&self) -> &str {
-        &self.title[..self.visible_bytes]
+        &self.text[..self.visible_bytes]
     }
 
     fn reset(&mut self) {

@@ -1,10 +1,12 @@
+mod teletype;
+
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Flex, Layout, Rect};
 use ratatui::style::Stylize;
 use ratatui::text::Line;
 use ratatui::widgets::Paragraph;
 
-use crate::app::{App, TeletypeState};
+use crate::app::App;
 use crate::slide::{SLIDES, Slide};
 
 pub(crate) fn render(frame: &mut Frame, app: &App) {
@@ -13,7 +15,7 @@ pub(crate) fn render(frame: &mut Frame, app: &App) {
 
     match SLIDES[app.current_slide()] {
         Slide::Title => render_title(frame, content),
-        Slide::Teletype => render_teletype(frame, content, app.teletype()),
+        Slide::Teletype => teletype::render(frame, content, app.teletype()),
         Slide::Crt => render_crt(frame, content),
     }
 
@@ -40,20 +42,6 @@ fn render_title(frame: &mut Frame, area: Rect) {
     );
 }
 
-fn render_teletype(frame: &mut Frame, area: Rect, teletype: &TeletypeState) {
-    let [title] = Layout::vertical([Constraint::Length(1)])
-        .flex(Flex::Center)
-        .areas(area);
-
-    frame.render_widget(
-        Paragraph::new(teletype.visible_text())
-            .centered()
-            .cyan()
-            .bold(),
-        title,
-    );
-}
-
 fn render_crt(frame: &mut Frame, area: Rect) {
     let [title] = Layout::vertical([Constraint::Length(1)])
         .flex(Flex::Center)
@@ -70,10 +58,7 @@ fn render_footer(frame: &mut Frame, area: Rect, app: &App) {
         .flex(Flex::SpaceBetween)
         .areas(area);
 
-    frame.render_widget(
-        Line::from(vec!["q - ".green().bold(), "выход".green().on_light_red()]),
-        left,
-    );
+    frame.render_widget(Line::from(vec!["q".bold(), " - выход".into()]), left);
 
     frame.render_widget(
         Paragraph::new(format!("слайд {}", app.current_slide() + 1)).right_aligned(),
