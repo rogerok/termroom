@@ -5,9 +5,9 @@ use ratatui::style::{Color, Stylize};
 use ratatui::text::Line;
 use ratatui::widgets::{Block, Paragraph, Wrap};
 
+use super::DESK;
 use crate::app::TeletypeState;
 
-const DESK: Color = Color::Rgb(24, 37, 39);
 const PAPER: Color = Color::Rgb(255, 242, 207);
 const INK: Color = Color::Rgb(32, 29, 24);
 const STAMP: Color = Color::Rgb(155, 48, 28);

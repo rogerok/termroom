@@ -1,13 +1,16 @@
+mod crt;
 mod teletype;
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Flex, Layout, Rect};
-use ratatui::style::Stylize;
+use ratatui::style::{Color, Stylize};
 use ratatui::text::Line;
 use ratatui::widgets::Paragraph;
 
 use crate::app::App;
 use crate::slide::{SLIDES, Slide};
+
+const DESK: Color = Color::Rgb(24, 37, 39);
 
 pub(crate) fn render(frame: &mut Frame, app: &App) {
     let [content, footer] =
@@ -16,7 +19,7 @@ pub(crate) fn render(frame: &mut Frame, app: &App) {
     match SLIDES[app.current_slide()] {
         Slide::Title => render_title(frame, content),
         Slide::Teletype => teletype::render(frame, content, app.teletype()),
-        Slide::Crt => render_crt(frame, content),
+        Slide::Crt => crt::render(frame, content, app.crt()),
     }
 
     render_footer(frame, footer, app);
@@ -39,17 +42,6 @@ fn render_title(frame: &mut Frame, area: Rect) {
             .cyan()
             .bold(),
         subtitle,
-    );
-}
-
-fn render_crt(frame: &mut Frame, area: Rect) {
-    let [title] = Layout::vertical([Constraint::Length(1)])
-        .flex(Flex::Center)
-        .areas(area);
-
-    frame.render_widget(
-        Paragraph::new("CRT-терминал").centered().cyan().bold(),
-        title,
     );
 }
 

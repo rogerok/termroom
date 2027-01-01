@@ -1,4 +1,5 @@
 use std::cmp::min;
+use std::time::Duration;
 
 use crate::slide::{SLIDE_COUNT, SLIDES, Slide};
 
@@ -7,25 +8,10 @@ pub(crate) struct App {
     should_quit: bool,
     current_slide: usize,
     teletype: TeletypeState,
+    crt: CrtState,
 }
 
 impl App {
-    fn next_slide(&mut self) {
-        self.current_slide = min(self.current_slide + 1, SLIDE_COUNT - 1);
-    }
-
-    fn previous_slide(&mut self) {
-        self.current_slide = self.current_slide.saturating_sub(1);
-    }
-
-    pub(crate) fn teletype(&self) -> &TeletypeState {
-        &self.teletype
-    }
-
-    fn quit(&mut self) {
-        self.should_quit = true;
-    }
-
     pub(crate) fn current_slide(&self) -> usize {
         self.current_slide
     }
@@ -34,8 +20,38 @@ impl App {
         self.should_quit
     }
 
-    pub(crate) fn animation_active(&self) -> bool {
-        self.is_teletype_slide() && !self.teletype.is_finished()
+    fn next_slide(&mut self) {
+        self.current_slide = min(self.current_slide + 1, SLIDE_COUNT - 1);
+    }
+
+    fn previous_slide(&mut self) {
+        self.current_slide = self.current_slide.saturating_sub(1);
+    }
+
+    fn quit(&mut self) {
+        self.should_quit = true;
+    }
+
+    fn tick(&mut self) {
+        match SLIDES[self.current_slide()] {
+            Slide::Title => {}
+            Slide::Teletype => self.teletype.tick(),
+            Slide::Crt => self.crt.tick(),
+        }
+    }
+
+    pub(crate) fn animation_period(&self) -> Option<Duration> {
+        let millis = match SLIDES[self.current_slide()] {
+            Slide::Teletype if !self.teletype.is_finished() => 100,
+            Slide::Crt => 500,
+            Slide::Title | Slide::Teletype => return None,
+        };
+        Some(Duration::from_millis(millis))
+    }
+
+    /* Teletype */
+    pub(crate) fn teletype(&self) -> &TeletypeState {
+        &self.teletype
     }
 
     fn is_teletype_slide(&self) -> bool {
@@ -46,6 +62,11 @@ impl App {
         if self.is_teletype_slide() {
             action(&mut self.teletype);
         }
+    }
+
+    /* Crt */
+    pub(crate) fn crt(&self) -> &CrtState {
+        &self.crt
     }
 }
 
@@ -86,6 +107,29 @@ impl TeletypeState {
     }
 }
 
+#[derive(Debug)]
+pub(crate) struct CrtState {
+    cursor_visible: bool,
+}
+
+impl Default for CrtState {
+    fn default() -> Self {
+        CrtState {
+            cursor_visible: true,
+        }
+    }
+}
+
+impl CrtState {
+    pub fn cursor_visible(&self) -> bool {
+        self.cursor_visible
+    }
+
+    fn tick(&mut self) {
+        self.cursor_visible = !self.cursor_visible;
+    }
+}
+
 pub(crate) enum Message {
     NextSlide,
     PrevSlide,
@@ -100,7 +144,7 @@ pub(crate) fn update(app: &mut App, msg: Message) {
         Message::PrevSlide => app.previous_slide(),
         Message::Quit => app.quit(),
         Message::RestartAnimation => app.with_visible_teletype(TeletypeState::reset),
-        Message::Tick => app.with_visible_teletype(TeletypeState::tick),
+        Message::Tick => app.tick(),
     }
 }
 
